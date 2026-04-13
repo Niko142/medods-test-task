@@ -27,21 +27,43 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*taskdomain.Ta
 		return nil, err
 	}
 
-	model := &taskdomain.Task{
-		Title:       normalized.Title,
-		Description: normalized.Description,
-		Status:      normalized.Status,
-	}
 	now := s.now()
-	model.CreatedAt = now
-	model.UpdatedAt = now
 
-	created, err := s.repo.Create(ctx, model)
+	if normalized.Schedule == nil {
+		model := &taskdomain.Task{
+			Title:       normalized.Title,
+			Description: normalized.Description,
+			Status:      normalized.Status,
+			CreatedAt:   now,
+			UpdatedAt:   now,
+		}
+		return s.repo.Create(ctx, model)
+	}
+
+	dates, err := generateDates(normalized.Schedule)
 	if err != nil {
 		return nil, err
 	}
 
-	return created, nil
+	var first *taskdomain.Task
+	for _, date := range dates {
+		model := &taskdomain.Task{
+			Title:       normalized.Title,
+			Description: normalized.Description,
+			Status:      normalized.Status,
+			CreatedAt:   date,
+			UpdatedAt:   date,
+		}
+		created, err := s.repo.Create(ctx, model)
+		if err != nil {
+			return nil, err
+		}
+		if first == nil {
+			first = created
+		}
+	}
+
+	return first, nil
 }
 
 func (s *Service) GetByID(ctx context.Context, id int64) (*taskdomain.Task, error) {
@@ -106,6 +128,10 @@ func validateCreateInput(input CreateInput) (CreateInput, error) {
 		return CreateInput{}, fmt.Errorf("%w: invalid status", ErrInvalidInput)
 	}
 
+	if err := validateSchedule(input.Schedule); err != nil {
+		return CreateInput{}, err
+	}
+
 	return input, nil
 }
 
@@ -122,4 +148,33 @@ func validateUpdateInput(input UpdateInput) (UpdateInput, error) {
 	}
 
 	return input, nil
+}
+
+func validateSchedule(s *taskdomain.Schedule) error {
+	if s == nil {
+		return nil
+	}
+
+	switch s.Type {
+	case taskdomain.ScheduleDaily:
+		if s.EveryNDays <= 0 {
+			return fmt.Errorf("%w: every_n_days must be positive for daily schedule", ErrInvalidInput)
+		}
+	case taskdomain.ScheduleMonthly:
+		if s.DayOfMonth < 1 || s.DayOfMonth > 31 {
+			return fmt.Errorf("%w: day_of_month must be between 1 and 30", ErrInvalidInput)
+		}
+	default:
+		return fmt.Errorf("%w: unknown schedule type", ErrInvalidInput)
+	}
+
+	if s.StartsAt.IsZero() || s.EndsAt.IsZero() {
+		return fmt.Errorf("%w: starts_at and ends_at are required", ErrInvalidInput)
+	}
+
+	if !s.EndsAt.After(s.StartsAt) {
+		return fmt.Errorf("%w: ends_at must be after starts_at", ErrInvalidInput)
+	}
+
+	return nil
 }

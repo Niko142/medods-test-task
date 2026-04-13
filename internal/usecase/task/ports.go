@@ -26,6 +26,7 @@ type CreateInput struct {
 	Title       string
 	Description string
 	Status      taskdomain.Status
+	Schedule    *taskdomain.Schedule
 }
 
 type UpdateInput struct {
