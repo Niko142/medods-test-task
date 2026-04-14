@@ -35,11 +35,13 @@ func (h *TaskHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	if req.Schedule != nil {
 		input.Schedule = &taskdomain.Schedule{
-			Type:       req.Schedule.Type,
-			EveryNDays: req.Schedule.EveryNDays,
-			DayOfMonth: req.Schedule.DayOfMonth,
-			StartsAt:   req.Schedule.StartsAt,
-			EndsAt:     req.Schedule.EndsAt,
+			Type:          req.Schedule.Type,
+			EveryNDays:    req.Schedule.EveryNDays,
+			DayOfMonth:    req.Schedule.DayOfMonth,
+			SpecificDates: req.Schedule.SpecificDates,
+			Parity:        req.Schedule.Parity,
+			StartsAt:      req.Schedule.StartsAt,
+			EndsAt:        req.Schedule.EndsAt,
 		}
 	}
 

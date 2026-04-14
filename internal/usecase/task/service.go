@@ -160,10 +160,21 @@ func validateSchedule(s *taskdomain.Schedule) error {
 		if s.EveryNDays <= 0 {
 			return fmt.Errorf("%w: every_n_days must be positive for daily schedule", ErrInvalidInput)
 		}
+
+	// TODO: решить логику, связанную с днями месяца
 	case taskdomain.ScheduleMonthly:
 		if s.DayOfMonth < 1 || s.DayOfMonth > 31 {
 			return fmt.Errorf("%w: day_of_month must be between 1 and 30", ErrInvalidInput)
 		}
+	case taskdomain.ScheduleSpecificDays:
+		if len(s.SpecificDates) == 0 {
+			return fmt.Errorf("%w: specific_dates is required for specific_days schedule", ErrInvalidInput)
+		}
+	case taskdomain.ScheduleEvenOdd:
+		if s.Parity != taskdomain.ParityEven && s.Parity != taskdomain.ParityOdd {
+			return fmt.Errorf("%w: parity must be 'even' or 'odd' for even_odd schedule", ErrInvalidInput)
+		}
+
 	default:
 		return fmt.Errorf("%w: unknown schedule type", ErrInvalidInput)
 	}
