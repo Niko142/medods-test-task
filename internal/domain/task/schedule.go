@@ -19,6 +19,7 @@ const (
 )
 
 type Schedule struct {
+	ID            int64        `json:"id"`
 	Type          ScheduleType `json:"type"`
 	EveryNDays    int          `json:"every_n_days,omitempty"`
 	DayOfMonth    int          `json:"day_of_month,omitempty"`
@@ -26,4 +27,5 @@ type Schedule struct {
 	Parity        ParityType   `json:"parity,omitempty"`
 	StartsAt      time.Time    `json:"starts_at"`
 	EndsAt        time.Time    `json:"ends_at"`
+	CreatedAt     time.Time    `json:"created_at"`
 }
