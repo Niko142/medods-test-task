@@ -42,6 +42,44 @@ func (r *TaskRepository) Create(ctx context.Context, task *taskdomain.Task) (*ta
 	return created, nil
 }
 
+func (r *TaskRepository) CreateBatch(ctx context.Context, tasks []taskdomain.Task) error {
+	rows := make([][]any, 0, len(tasks))
+
+	for _, t := range tasks {
+		var scheduleID any
+		if t.ScheduleID != nil {
+			scheduleID = *t.ScheduleID
+		} else {
+			scheduleID = nil
+		}
+
+		rows = append(rows, []any{
+			t.Title,
+			t.Description,
+			t.Status,
+			scheduleID,
+			t.CreatedAt,
+			t.UpdatedAt,
+		})
+	}
+
+	_, err := r.pool.CopyFrom(
+		ctx,
+		pgx.Identifier{"tasks"},
+		[]string{
+			"title",
+			"description",
+			"status",
+			"schedule_id",
+			"created_at",
+			"updated_at",
+		},
+		pgx.CopyFromRows(rows),
+	)
+
+	return err
+}
+
 func (r *TaskRepository) GetByID(ctx context.Context, id int64) (*taskdomain.Task, error) {
 	const query = `
 		SELECT id, title, description, status, schedule_id, created_at, updated_at

@@ -59,9 +59,14 @@ func generateMonthlyDates(s *taskdomain.Schedule, limit int) ([]time.Time, error
 }
 
 func generateSpecificDates(s *taskdomain.Schedule, limit int) ([]time.Time, error) {
-	if len(s.SpecificDates) > limit {
-		return nil, fmt.Errorf("%w: too many specific_dates, maximum is %d", ErrInvalidInput, limit)
+	if len(s.SpecificDates) == 0 {
+		return nil, fmt.Errorf("%w: no specific dates", ErrInvalidInput)
 	}
+
+	if len(s.SpecificDates) > limit {
+		return s.SpecificDates[:limit], nil
+	}
+
 	return s.SpecificDates, nil
 }
 

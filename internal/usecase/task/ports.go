@@ -8,6 +8,7 @@ import (
 
 type TaskRepository interface {
 	Create(ctx context.Context, task *taskdomain.Task) (*taskdomain.Task, error)
+	CreateBatch(ctx context.Context, tasks []taskdomain.Task) error
 	GetByID(ctx context.Context, id int64) (*taskdomain.Task, error)
 	Update(ctx context.Context, task *taskdomain.Task) (*taskdomain.Task, error)
 	Delete(ctx context.Context, id int64) error

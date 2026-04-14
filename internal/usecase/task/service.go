@@ -58,26 +58,35 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*taskdomain.Ta
 		return nil, err
 	}
 
-	var first *taskdomain.Task
+	if len(dates) == 0 {
+		_ = s.scheduleRepo.Delete(ctx, savedSchedule.ID)
+		return nil, fmt.Errorf("%w: no generated dates", ErrInvalidInput)
+	}
+
+	models := make([]taskdomain.Task, 0, len(dates))
+
 	for _, date := range dates {
-		model := &taskdomain.Task{
+		models = append(models, taskdomain.Task{
 			Title:       normalized.Title,
 			Description: normalized.Description,
 			Status:      normalized.Status,
 			ScheduleID:  &savedSchedule.ID,
 			CreatedAt:   date,
 			UpdatedAt:   date,
-		}
-		created, err := s.repo.Create(ctx, model)
-		if err != nil {
-			return nil, err
-		}
-		if first == nil {
-			first = created
-		}
+		})
 	}
 
-	return first, nil
+	if len(models) == 0 {
+		return nil, fmt.Errorf("no tasks generated")
+	}
+
+	if err := s.repo.CreateBatch(ctx, models); err != nil {
+		_ = s.scheduleRepo.Delete(ctx, savedSchedule.ID)
+		return nil, err
+	}
+
+	first := models[0]
+	return &first, nil
 }
 
 func (s *Service) GetByID(ctx context.Context, id int64) (*taskdomain.Task, error) {
