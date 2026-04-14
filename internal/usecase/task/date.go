@@ -48,7 +48,9 @@ func generateMonthlyDates(s *taskdomain.Schedule) ([]time.Time, error) {
 		current = current.AddDate(0, 1, 0)
 	}
 	for !current.After(s.EndsAt) {
-		dates = append(dates, current)
+		if current.Day() == s.DayOfMonth {
+			dates = append(dates, current)
+		}
 		current = current.AddDate(0, 1, 0)
 	}
 
