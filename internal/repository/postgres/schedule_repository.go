@@ -19,9 +19,9 @@ func NewScheduleRepository(pool *pgxpool.Pool) *ScheduleRepository {
 
 func (r *ScheduleRepository) Create(ctx context.Context, s *taskdomain.Schedule) (*taskdomain.Schedule, error) {
 	const query = `
-        INSERT INTO schedules (type, every_n_days, day_of_month, specific_dates, parity, starts_at, ends_at, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        RETURNING id, type, every_n_days, day_of_month, specific_dates, parity, starts_at, ends_at, created_at
+        INSERT INTO schedules (type, every_n_days, day_of_month, specific_dates, parity, starts_at, ends_at, signature, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        RETURNING id, type, every_n_days, day_of_month, specific_dates, parity, starts_at, ends_at, signature, created_at
     `
 
 	row := r.pool.QueryRow(ctx, query, s.Type,
@@ -30,6 +30,7 @@ func (r *ScheduleRepository) Create(ctx context.Context, s *taskdomain.Schedule)
 		nullableString(string(s.Parity)),
 		nullableTime(s.StartsAt),
 		nullableTime(s.EndsAt),
+		s.Signature(),
 		time.Now().UTC(),
 	)
 

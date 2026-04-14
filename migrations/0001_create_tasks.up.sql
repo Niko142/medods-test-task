@@ -7,9 +7,11 @@ CREATE TABLE IF NOT EXISTS schedules (
 	parity TEXT,
 	starts_at TIMESTAMPTZ,
 	ends_at TIMESTAMPTZ,
+	signature TEXT NOT NULL,	
 	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS ux_schedules_signature ON schedules(signature);
 
 CREATE TABLE IF NOT EXISTS tasks (
 	id BIGSERIAL PRIMARY KEY,

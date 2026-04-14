@@ -2,11 +2,13 @@ package task
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	taskdomain "example.com/taskservice/internal/domain/task"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type Service struct {
@@ -49,6 +51,12 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*taskdomain.Ta
 	// For scheduled tasks, we create the schedule first
 	savedSchedule, err := s.scheduleRepo.Create(ctx, normalized.Schedule)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			if pgErr.Code == "23505" {
+				return nil, fmt.Errorf("%w: schedule already exists", ErrInvalidInput)
+			}
+		}
 		return nil, err
 	}
 
@@ -74,10 +82,6 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*taskdomain.Ta
 			CreatedAt:   date,
 			UpdatedAt:   date,
 		})
-	}
-
-	if len(models) == 0 {
-		return nil, fmt.Errorf("no tasks generated")
 	}
 
 	if err := s.repo.CreateBatch(ctx, models); err != nil {

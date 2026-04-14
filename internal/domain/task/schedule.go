@@ -1,6 +1,9 @@
 package task
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 type ScheduleType string
 
@@ -28,4 +31,17 @@ type Schedule struct {
 	StartsAt      time.Time    `json:"starts_at"`
 	EndsAt        time.Time    `json:"ends_at"`
 	CreatedAt     time.Time    `json:"created_at"`
+}
+
+func (s *Schedule) Signature() string {
+	return fmt.Sprintf(
+		"%s|%d|%d|%v|%s|%s|%s",
+		s.Type,
+		s.EveryNDays,
+		s.DayOfMonth,
+		s.SpecificDates,
+		s.Parity,
+		s.StartsAt.UTC().String(),
+		s.EndsAt.UTC().String(),
+	)
 }
