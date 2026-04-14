@@ -14,6 +14,10 @@
     {
       "name": "Tasks",
       "description": "Operations with tasks"
+    },
+    {
+      "name": "Schedules",
+      "description": "Operations with schedules"
     }
   ],
   "paths": {
@@ -131,6 +135,47 @@
           "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
+    },
+    "/api/v1/schedules/{id}": {
+      "get": {
+        "tags": ["Schedules"],
+        "summary": "Get schedule by ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Schedule",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Schedule" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Schedules"],
+        "summary": "Delete schedule and all related tasks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Deleted" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
     }
   },
   "components": {
@@ -169,6 +214,9 @@
             "type": "string",
             "enum": ["new", "in_progress", "done"],
             "example": "new"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
           }
         }
       },
@@ -205,15 +253,69 @@
             "enum": ["new", "in_progress", "done"],
             "example": "new"
           },
+          "schedule_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID of the associated schedule (if any)",
+            "example": 1
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "example": "2026-03-24T00:00:00Z"
+            "example": "2026-04-13T00:00:00Z"
           },
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "example": "2026-03-24T00:00:00Z"
+            "example": "2026-04-13T00:00:00Z"
+          }
+        }
+      },
+      "Schedule": {
+        "type": "object",
+        "required": ["type", "starts_at", "ends_at"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["daily", "monthly", "specific_days", "even_odd"],
+            "example": "daily"
+          },
+          "every_n_days": {
+            "type": "integer",
+            "description": "Frequency of daily schedule in days (required if type is 'daily')",
+            "example": 3
+          },
+          "day_of_month": {
+            "type": "integer",
+            "description": "Frequency of monthly schedule (1-31, required if type is \"monthly\")",
+            "minimum": 1,
+            "maximum": 31,
+            "example": 12
+          },
+          "specific_dates": {
+            "type": "array",
+            "description": "Frequency of specific days schedule (required if type is 'specific_days')",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": ["2026-04-14T00:00:00Z", "2026-05-01T00:00:00Z"]
+          },
+          "parity": {
+            "type": "string",
+            "description": "Frequency of even/odd days schedule (required if type is 'even_odd')",
+            "enum": ["even", "odd"],
+            "example": "even"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-03-13T09:00:00Z"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-04-24T09:00:00Z"
           }
         }
       },
