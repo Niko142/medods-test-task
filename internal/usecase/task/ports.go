@@ -6,12 +6,18 @@ import (
 	taskdomain "example.com/taskservice/internal/domain/task"
 )
 
-type Repository interface {
+type TaskRepository interface {
 	Create(ctx context.Context, task *taskdomain.Task) (*taskdomain.Task, error)
 	GetByID(ctx context.Context, id int64) (*taskdomain.Task, error)
 	Update(ctx context.Context, task *taskdomain.Task) (*taskdomain.Task, error)
 	Delete(ctx context.Context, id int64) error
 	List(ctx context.Context) ([]taskdomain.Task, error)
+}
+
+type ScheduleRepository interface {
+	Create(ctx context.Context, task *taskdomain.Schedule) (*taskdomain.Schedule, error)
+	GetByID(ctx context.Context, id int64) (*taskdomain.Schedule, error)
+	Delete(ctx context.Context, id int64) error
 }
 
 type Usecase interface {
@@ -20,6 +26,8 @@ type Usecase interface {
 	Update(ctx context.Context, id int64, input UpdateInput) (*taskdomain.Task, error)
 	Delete(ctx context.Context, id int64) error
 	List(ctx context.Context) ([]taskdomain.Task, error)
+	GetScheduleByID(ctx context.Context, id int64) (*taskdomain.Schedule, error)
+	DeleteSchedule(ctx context.Context, id int64) error
 }
 
 type CreateInput struct {

@@ -10,14 +10,20 @@ import (
 )
 
 type Service struct {
-	repo Repository
-	now  func() time.Time
+	repo         TaskRepository
+	scheduleRepo ScheduleRepository
+	now          func() time.Time
+
+	maxOccurrences int
 }
 
-func NewService(repo Repository) *Service {
+func NewService(repo TaskRepository, scheduleRepo ScheduleRepository) *Service {
 	return &Service{
-		repo: repo,
-		now:  func() time.Time { return time.Now().UTC() },
+		repo:         repo,
+		scheduleRepo: scheduleRepo,
+		now:          func() time.Time { return time.Now().UTC() },
+
+		maxOccurrences: 100,
 	}
 }
 
@@ -40,8 +46,15 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*taskdomain.Ta
 		return s.repo.Create(ctx, model)
 	}
 
-	dates, err := generateDates(normalized.Schedule)
+	// For scheduled tasks, we create the schedule first
+	savedSchedule, err := s.scheduleRepo.Create(ctx, normalized.Schedule)
 	if err != nil {
+		return nil, err
+	}
+
+	dates, err := generateDates(normalized.Schedule, s.maxOccurrences)
+	if err != nil {
+		_ = s.scheduleRepo.Delete(ctx, savedSchedule.ID)
 		return nil, err
 	}
 
@@ -51,6 +64,7 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*taskdomain.Ta
 			Title:       normalized.Title,
 			Description: normalized.Description,
 			Status:      normalized.Status,
+			ScheduleID:  &savedSchedule.ID,
 			CreatedAt:   date,
 			UpdatedAt:   date,
 		}
@@ -112,6 +126,20 @@ func (s *Service) List(ctx context.Context) ([]taskdomain.Task, error) {
 	return s.repo.List(ctx)
 }
 
+func (s *Service) GetScheduleByID(ctx context.Context, id int64) (*taskdomain.Schedule, error) {
+	if id <= 0 {
+		return nil, fmt.Errorf("%w: schedule_id must be positive", ErrInvalidInput)
+	}
+	return s.scheduleRepo.GetByID(ctx, id)
+}
+
+func (s *Service) DeleteSchedule(ctx context.Context, id int64) error {
+	if id <= 0 {
+		return fmt.Errorf("%w: schedule_id must be positive", ErrInvalidInput)
+	}
+	return s.scheduleRepo.Delete(ctx, id)
+}
+
 func validateCreateInput(input CreateInput) (CreateInput, error) {
 	input.Title = strings.TrimSpace(input.Title)
 	input.Description = strings.TrimSpace(input.Description)
@@ -160,11 +188,9 @@ func validateSchedule(s *taskdomain.Schedule) error {
 		if s.EveryNDays <= 0 {
 			return fmt.Errorf("%w: every_n_days must be positive for daily schedule", ErrInvalidInput)
 		}
-
-	// TODO: решить логику, связанную с днями месяца
 	case taskdomain.ScheduleMonthly:
 		if s.DayOfMonth < 1 || s.DayOfMonth > 31 {
-			return fmt.Errorf("%w: day_of_month must be between 1 and 30", ErrInvalidInput)
+			return fmt.Errorf("%w: day_of_month must be between 1 and 31", ErrInvalidInput)
 		}
 	case taskdomain.ScheduleSpecificDays:
 		if len(s.SpecificDates) == 0 {

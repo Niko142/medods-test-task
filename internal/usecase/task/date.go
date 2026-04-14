@@ -7,26 +7,26 @@ import (
 	taskdomain "example.com/taskservice/internal/domain/task"
 )
 
-func generateDates(s *taskdomain.Schedule) ([]time.Time, error) {
+func generateDates(s *taskdomain.Schedule, limit int) ([]time.Time, error) {
 	switch s.Type {
 	case taskdomain.ScheduleDaily:
-		return generateDailyDates(s)
+		return generateDailyDates(s, limit)
 	case taskdomain.ScheduleMonthly:
-		return generateMonthlyDates(s)
+		return generateMonthlyDates(s, limit)
 	case taskdomain.ScheduleSpecificDays:
-		return generateSpecificDates(s)
+		return generateSpecificDates(s, limit)
 	case taskdomain.ScheduleEvenOdd:
-		return generateEvenOddDates(s)
+		return generateEvenOddDates(s, limit)
 	default:
 		return nil, fmt.Errorf("%w: unsupported schedule type: ", ErrInvalidInput)
 	}
 }
 
-func generateDailyDates(s *taskdomain.Schedule) ([]time.Time, error) {
+func generateDailyDates(s *taskdomain.Schedule, limit int) ([]time.Time, error) {
 	var dates []time.Time
 	current := s.StartsAt
 
-	for !current.After(s.EndsAt) {
+	for !current.After(s.EndsAt) && len(dates) < limit {
 		dates = append(dates, current)
 		current = current.AddDate(0, 0, s.EveryNDays)
 	}
@@ -34,7 +34,7 @@ func generateDailyDates(s *taskdomain.Schedule) ([]time.Time, error) {
 	return dates, nil
 }
 
-func generateMonthlyDates(s *taskdomain.Schedule) ([]time.Time, error) {
+func generateMonthlyDates(s *taskdomain.Schedule, limit int) ([]time.Time, error) {
 	var dates []time.Time
 	current := time.Date(
 		s.StartsAt.Year(),
@@ -47,7 +47,8 @@ func generateMonthlyDates(s *taskdomain.Schedule) ([]time.Time, error) {
 	if current.Before(s.StartsAt) {
 		current = current.AddDate(0, 1, 0)
 	}
-	for !current.After(s.EndsAt) {
+
+	for !current.After(s.EndsAt) && len(dates) < limit {
 		if current.Day() == s.DayOfMonth {
 			dates = append(dates, current)
 		}
@@ -57,15 +58,18 @@ func generateMonthlyDates(s *taskdomain.Schedule) ([]time.Time, error) {
 	return dates, nil
 }
 
-func generateSpecificDates(s *taskdomain.Schedule) ([]time.Time, error) {
+func generateSpecificDates(s *taskdomain.Schedule, limit int) ([]time.Time, error) {
+	if len(s.SpecificDates) > limit {
+		return nil, fmt.Errorf("%w: too many specific_dates, maximum is %d", ErrInvalidInput, limit)
+	}
 	return s.SpecificDates, nil
 }
 
-func generateEvenOddDates(s *taskdomain.Schedule) ([]time.Time, error) {
+func generateEvenOddDates(s *taskdomain.Schedule, limit int) ([]time.Time, error) {
 	var dates []time.Time
 	current := s.StartsAt
 
-	for !current.After(s.EndsAt) {
+	for !current.After(s.EndsAt) && len(dates) < limit {
 		day := current.Day()
 		isEven := day%2 == 0
 
